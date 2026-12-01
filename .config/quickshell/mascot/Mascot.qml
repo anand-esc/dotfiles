@@ -88,6 +88,8 @@ PanelWindow {
     function chooseBehaviour() {
         const w = [["walk", 30], ["run", 4], ["stand", 12], ["sit", 14], ["lookUp", 6], ["spinHead", 6],
                    ["sprawl", night() ? 24 : 5], ["creep", 4], ["trip", 2]]
+        const plat = onPlat !== "" ? platformById(onPlat) : null
+        if (plat && Math.min(px - plat.x1, plat.x2 - px) < 160) w.push(["dangle", 30])
         let total = 0; for (const x of w) total += x[1]
         let r = Math.random() * total, pickName = "stand"
         for (const x of w) { r -= x[1]; if (r <= 0) { pickName = x[0]; break } }
@@ -99,6 +101,12 @@ PanelWindow {
         else if (pickName === "stand") remaining = Math.round(rnd(40, 150))
         else if (pickName === "sprawl") remaining = Math.round(rnd(200, 700))
         else if (pickName === "spinHead") remaining = 40
+        else if (pickName === "dangle") {
+            // sit right on the edge, facing out, legs over the side
+            facingRight = px - plat.x1 > plat.x2 - px
+            px = facingRight ? plat.x2 - size * 0.18 : plat.x1 + size * 0.18
+            remaining = Math.round(rnd(250, 700))
+        }
         else remaining = Math.round(rnd(100, 400))
         play(pickName)
     }
@@ -152,13 +160,33 @@ PanelWindow {
     function startFall(push) {
         mode = "fall"; play("falling"); onPlat = ""
         vx = push * spriteScale; vy = 0
+        fallStartY = py; chuteOpen = false
+    }
+    // ---- parachute: opens on longer falls, then she floats down swaying ----
+    property real fallStartY: 0
+    property bool chuteOpen: false
+    property int chuteAge: 0
+    readonly property real sway: chuteOpen ? Math.sin(chuteAge * 0.07) * 9 : 0
+    function dropBelow(x, y) {                  // how far she'd still fall from here
+        let best = ground
+        for (const p of platforms) if (x >= p.x1 && x <= p.x2 && p.y >= y && p.y < best) best = p.y
+        return best - y
     }
 
     function tick() {
         const half = size / 2
         if (mode === "drag") { return }
         if (mode === "fall") {
-            vy += 0.9 * spriteScale; vx *= 0.98
+            if (!chuteOpen && vy > 3 && py - fallStartY > 90 * spriteScale && dropBelow(px, py) > 220 * spriteScale) {
+                chuteOpen = true; chuteAge = 0
+                if (Math.random() < 0.35) say(Lines.pick(Lines.chute), 2500)
+            }
+            if (chuteOpen) {
+                chuteAge++
+                img = 22
+                vy = vy * 0.86 + 2.6 * spriteScale * 0.14          // gentle terminal speed
+                vx = vx * 0.92 + Math.cos(chuteAge * 0.07) * 0.9 * spriteScale * 0.3
+            } else { vy += 0.9 * spriteScale; vx *= 0.98 }
             const y0 = py
             px += vx; py += vy
             if (px < half) { px = half; vx = -vx * 0.4 }
@@ -166,6 +194,7 @@ PanelWindow {
             const plat = vy > 0 ? landing(px, y0, py) : null
             if (plat || py >= ground) {
                 const hard = vy > 18
+                chuteOpen = false
                 if (plat) { py = plat.y; onPlat = plat.id } else { py = ground; onPlat = "" }
                 vx = 0; vy = 0; mode = "ground"
                 if (hard) { behaviour = "bounce"; remaining = 8; play("bounce"); if (Math.random() < 0.6) say(Lines.pick(Lines.landed), 2500) }
@@ -223,6 +252,8 @@ PanelWindow {
         y: win.py - height
         source: "file://" + win.setsDir + "/" + win.character + "/shime" + win.img + ".png"
         mirror: win.facingRight
+        rotation: win.sway
+        transformOrigin: Item.Top
         smooth: true
         mipmap: true
         cache: true
@@ -246,7 +277,7 @@ PanelWindow {
                 const g = mapToItem(win.contentItem, m.x, m.y)
                 moved += Math.abs(g.x - lastX)
                 if (win.mode !== "drag" && moved < 6) return
-                if (win.mode !== "drag") { win.mode = "drag"; win.onPlat = ""; if (Math.random() < 0.5) win.say(Lines.pick(Lines.picked), 2000) }
+                if (win.mode !== "drag") { win.mode = "drag"; win.onPlat = ""; win.chuteOpen = false; if (Math.random() < 0.5) win.say(Lines.pick(Lines.picked), 2000) }
                 const nx = g.x - grabDX, ny = g.y - grabDY
                 const now = Date.now(), dt = Math.max(1, now - lastT) / 40
                 velX = 0.6 * velX + 0.4 * (nx - win.px) / dt
@@ -268,6 +299,58 @@ PanelWindow {
         }
     }
 
+    // ---- the parachute canopy + strings, hanging from her hands ----
+    Canvas {
+        id: chute
+        width: win.size * 1.7; height: win.size * 1.25
+        x: win.px - width / 2
+        y: sprite.y + win.size * 0.32 - height
+        opacity: win.chuteOpen ? 1 : 0
+        scale: win.chuteOpen ? 1 : 0.2
+        transformOrigin: Item.Bottom
+        rotation: win.sway
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 260 } }
+        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+        readonly property color c1: Theme.primary
+        readonly property color c2: Theme.text
+        onC1Changed: requestPaint()
+        onWidthChanged: requestPaint()
+        onPaint: {
+            const g = getContext("2d"), w = width, h = height
+            g.reset()
+            const rim = h * 0.42, cx = w / 2
+            // strings from the canopy rim to her hands
+            g.strokeStyle = Qt.alpha(c2, 0.75); g.lineWidth = Math.max(1, w / 160)
+            const hands = [[cx - w * 0.07, h], [cx + w * 0.07, h]]
+            for (const [rx, side] of [[w * 0.06, 0], [w * 0.33, 0], [w * 0.67, 1], [w * 0.94, 1]]) {
+                g.beginPath(); g.moveTo(rx, rim); g.lineTo(hands[side][0], hands[side][1]); g.stroke()
+            }
+            // dome with a scalloped hem, in alternating theme-colour panels
+            g.save()
+            g.beginPath()
+            g.moveTo(w * 0.04, rim)
+            g.bezierCurveTo(w * 0.04, -h * 0.1, w * 0.96, -h * 0.1, w * 0.96, rim)
+            const n = 6
+            for (let i = n; i > 0; i--) {
+                const x0 = w * (0.04 + 0.92 * i / n), x1 = w * (0.04 + 0.92 * (i - 1) / n)
+                g.quadraticCurveTo((x0 + x1) / 2, rim - h * 0.07, x1, rim)
+            }
+            g.closePath()
+            g.clip()
+            for (let i = 0; i < n; i++) {
+                g.fillStyle = i % 2 === 0 ? c1 : c2
+                g.fillRect(w * (0.04 + 0.92 * i / n), 0, w * 0.92 / n + 1, rim + 2)
+            }
+            g.restore()
+            // outline
+            g.strokeStyle = Qt.darker(c1, 1.6); g.lineWidth = Math.max(1.2, w / 120)
+            g.beginPath(); g.moveTo(w * 0.04, rim)
+            g.bezierCurveTo(w * 0.04, -h * 0.1, w * 0.96, -h * 0.1, w * 0.96, rim)
+            g.stroke()
+        }
+    }
+
     // ---- speech bubble ----
     property string bubbleText: ""
     Timer { id: bubbleTimer; onTriggered: win.bubbleText = "" }
@@ -283,7 +366,7 @@ PanelWindow {
         height: label.implicitHeight + 20
         radius: 16
         x: Math.max(8, Math.min(win.width - width - 8, win.px - width / 2))
-        y: sprite.y - height - 10
+        y: (win.chuteOpen ? chute.y : sprite.y) - height - 10
         color: Qt.alpha(Theme.surface, 0.94)
         border { width: 1; color: Qt.alpha(Theme.primary, 0.6) }
         Text {

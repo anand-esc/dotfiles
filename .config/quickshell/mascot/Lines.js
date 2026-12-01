@@ -22,3 +22,4 @@ var batteryLow = function(p) { return pick(["Battery's at " + p + "%! Plug in, p
 var charging = ["Charging! Yay ⚡", "Ahh, power~ thank you!"]
 var music = function(title) { return pick(["♪ " + title + "! Good choice~", "Ooh, " + title + " ♪", "I love this one! ♪"]) }
 var stretch = ["You've been at it for a while — stretch break? 🙆", "Time to rest your eyes for a minute~"]
+var chute = ["Parachute time! 🪂", "Wheee~ floaty!", "I came prepared!", "Gentle landing mode ✨"]
