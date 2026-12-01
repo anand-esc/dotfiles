@@ -73,3 +73,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c mascot -n -d")
 end)
 hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("qs -c mascot ipc call mascot toggle"))
+
+-- EasyEffects (sound processing for the laptop speakers, "Laptop Speakers" profile)
+hl.on("hyprland.start", function()
+    hl.exec_cmd("easyeffects --service-mode --hide-window")
+end)

@@ -24,6 +24,7 @@ LINKS=(
     .config/quickshell/wallfx
     .config/quickshell/widgets
     .config/quickshell/mascot
+    .local/share/easyeffects/output
     .local/bin/wallfx
     .local/bin/wallset
     .local/bin/namebanner
