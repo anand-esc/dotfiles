@@ -22,6 +22,7 @@ LINKS=(
     .local/bin/power-mode-watch
     .local/share/caelestia-github-tab
     .config/quickshell/wallfx
+    .config/quickshell/widgets
     .local/bin/wallfx
     .local/bin/wallset
     .local/bin/namebanner

@@ -61,3 +61,9 @@ hl.config({
         background_color = "rgb(000000)",
     },
 })
+
+-- Desktop widgets (Quickshell): Super+Shift+D opens the widget gallery
+hl.on("hyprland.start", function()
+    hl.exec_cmd("qs -c widgets -n -d")
+end)
+hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd("qs -c widgets ipc call widgets toggle"))
