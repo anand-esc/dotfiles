@@ -106,9 +106,36 @@ def apply_wallfx():
     print("caelestia-wallfx: launcher/settings wallpaper changes now use the transitions")
 
 
+# Black frame: the screen border, bar and slide-out panels share one surface colour;
+# make it pure black so the frame merges with the laptop's bezel (OLED).
+FRAME = os.path.join(SHELL, "modules", "drawers", "ContentWindow.qml")
+FRAME_ANCHOR = "    property color surfaceColour: Colours.tPalette.m3surface\n"
+FRAME_ENTRY = '    property color surfaceColour: "#000000" // caelestia-blackframe\n'
+
+
+def apply_blackframe():
+    if not os.path.isfile(FRAME):
+        warn("ContentWindow.qml not found, skipping black frame")
+        return
+    src = open(FRAME).read()
+    if "caelestia-blackframe" in src:
+        print("caelestia-blackframe: already applied")
+        return
+    if src.count(FRAME_ANCHOR) != 1:
+        warn("ContentWindow.qml changed upstream; black frame NOT applied. Update apply.py.")
+        return
+    tmp = FRAME + ".bf-tmp"
+    with open(tmp, "w") as f:
+        f.write(src.replace(FRAME_ANCHOR, FRAME_ENTRY))
+    shutil.copymode(FRAME, tmp)
+    os.replace(tmp, FRAME)
+    print("caelestia-blackframe: frame, bar and panels are now black")
+
+
 def main():
     apply_nightlight()
     apply_wallfx()
+    apply_blackframe()
     if not os.path.isfile(CONTENT):
         warn(f"{CONTENT} not found, skipping")
         return
