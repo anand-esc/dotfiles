@@ -29,7 +29,7 @@ PanelWindow {
     function chuteColour(n) { return n === "Cirno" ? "#5aa9ff" : n === "Marisa" ? "#f2c14e" : Theme.primary }
 
     // ---- saved settings ----
-    property var names: ["Miku", "Cirno", "Marisa"]
+    property var names: ["Miku"]
     property bool shown: true
     property real spriteScale: 1.0
     property bool fullscreen: false
