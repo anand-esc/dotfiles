@@ -67,3 +67,9 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c widgets -n -d")
 end)
 hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd("qs -c widgets ipc call widgets toggle"))
+
+-- Desktop mascot (Quickshell): Super+Shift+P shows/hides her
+hl.on("hyprland.start", function()
+    hl.exec_cmd("qs -c mascot -n -d")
+end)
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("qs -c mascot ipc call mascot toggle"))

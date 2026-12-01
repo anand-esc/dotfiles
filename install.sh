@@ -23,6 +23,7 @@ LINKS=(
     .local/share/caelestia-github-tab
     .config/quickshell/wallfx
     .config/quickshell/widgets
+    .config/quickshell/mascot
     .local/bin/wallfx
     .local/bin/wallset
     .local/bin/namebanner
