@@ -129,6 +129,7 @@
         "enableFprint": false
     },
     "border": {
-        "thickness": 5
+        "thickness": 5,
+        "rounding": 21
     }
 }
