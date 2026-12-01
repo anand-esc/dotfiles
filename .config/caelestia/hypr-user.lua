@@ -47,7 +47,7 @@ end)
 hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c wallfx -n -d")
 end)
-hl.bind("SUPER + SHIFT + W", hl.dsp.global("wallfx:picker"))
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("qs -c wallfx ipc call picker toggle"))
 
 -- Keep the screen awake while any window is fullscreen (videos, movies, games).
 -- Apps' own "keep awake" requests go to org.freedesktop.ScreenSaver, which nothing

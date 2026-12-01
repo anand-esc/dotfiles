@@ -39,7 +39,7 @@ Scope {
     function warmTransitions() { if (!warmProc.running) warmProc.running = true }
     Component.onCompleted: root.refreshThumbs()
 
-    GlobalShortcut { appid: "wallfx"; name: "picker"; description: "Wallpaper picker"; onPressed: root.open = !root.open }
+    // opened by Super+Shift+W (hypr-user.lua -> qs -c wallfx ipc call picker toggle)
     IpcHandler { target: "picker"; function toggle(): string { root.open = !root.open; return root.open ? "open" : "closed" } }
     HyprlandFocusGrab { windows: [win]; active: root.open; onCleared: root.open = false }
 
