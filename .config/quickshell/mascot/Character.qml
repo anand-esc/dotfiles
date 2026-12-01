@@ -95,7 +95,7 @@ Item {
     function wake() {
         if (mode !== "sleep") return
         mode = "ground"
-        say(Lines.pick(Lines.wakeUp), 3500)
+        say(Lines.line(me.name, "wakeUp"), 3500)
         pause(Math.round(rnd(30, 90)))
     }
 
@@ -116,7 +116,7 @@ Item {
         if (mode === "fall") {
             if (!chuteOpen && vy > 3 && py - fallStartY > 90 * sc && stage.dropBelow(px, py) > 220 * sc) {
                 chuteOpen = true; chuteAge = 0
-                if (Math.random() < 0.3) say(Lines.pick(Lines.chute), 2500)
+                if (Math.random() < 0.3) say(Lines.line(me.name, "chute"), 2500)
             }
             if (chuteOpen) {
                 chuteAge++; img = 22
@@ -133,7 +133,7 @@ Item {
                 chuteOpen = false
                 if (plat) { py = plat.y; onPlat = plat.id } else { py = stage.ground; onPlat = "" }
                 vx = 0; vy = 0; mode = "ground"
-                if (hard) { behaviour = "bounce"; remaining = 8; play("bounce"); if (Math.random() < 0.6) say(Lines.pick(Lines.landed), 2500) }
+                if (hard) { behaviour = "bounce"; remaining = 8; play("bounce"); if (Math.random() < 0.6) say(Lines.line(me.name, "landed"), 2500) }
                 else chooseBehaviour()
             }
             return
@@ -215,7 +215,7 @@ Item {
                 if (me.mode !== "drag") {
                     if (me.mode === "sleep") me.say("Huh?! Where are you taking me?!", 2000)
                     me.mode = "drag"; me.onPlat = ""; me.chuteOpen = false; me.targetX = -1
-                    if (Math.random() < 0.5) me.say(Lines.pick(Lines.picked), 2000)
+                    if (Math.random() < 0.5) me.say(Lines.line(me.name, "picked"), 2000)
                 }
                 const nx = g.x - grabDX, ny = g.y - grabDY
                 const now = Date.now(), dt = Math.max(1, now - lastT) / 40
@@ -232,7 +232,7 @@ Item {
                     me.startFall(0)
                     me.vx = Math.max(-40, Math.min(40, velX)); me.vy = Math.max(-30, Math.min(20, velY))
                 } else if (me.mode === "sleep") me.say("Zzz... mm?", 1800)
-                else me.say(Lines.pick(Lines.clicked), 2500)
+                else me.say(Lines.line(me.name, "clicked"), 2500)
             }
             onDoubleClicked: me.stage.openChat(me)
         }
@@ -246,7 +246,7 @@ Item {
         onTriggered: {
             if (me.mode === "drag" || me.mode === "fall") return
             if (me.mode === "sleep") { me.heart(); return }       // purrs in her sleep
-            if (!me.happy) { me.happy = true; me.say(Lines.pick(Lines.petted), 2500) }
+            if (!me.happy) { me.happy = true; me.say(Lines.line(me.name, "petted"), 2500) }
             me.heart(); me.heart()
         }
     }

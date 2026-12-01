@@ -163,7 +163,7 @@ PanelWindow {
             // gather where the middle girl is, kept away from the screen edges
             let sum = 0; for (const g of girls) sum += g.px
             bedCenter = Math.max(width * 0.2, Math.min(width * 0.8, girls.length ? sum / girls.length : width / 2))
-            for (const g of girls) { if (Math.random() < 0.5) g.say(Lines.pick(Lines.sleepyGather), 3000); if (g.mode !== "fall" && g.mode !== "drag") g.goToBed() }
+            for (const g of girls) { if (Math.random() < 0.5) g.say(Lines.line(g.name, "sleepy"), 3000); if (g.mode !== "fall" && g.mode !== "drag") g.goToBed() }
         } else for (const g of girls) g.wake()
     }
 
@@ -222,14 +222,14 @@ PanelWindow {
     // ---- things they react to (a random girl speaks) ----
     function anyone() { const awake = girls.filter(g => g.mode !== "sleep"); return awake.length ? awake[Math.floor(Math.random() * awake.length)] : null }
     function someoneSays(t, ms) { const g = anyone(); if (g) g.say(t, ms) }
-    Timer { interval: 6500; running: true; onTriggered: { const g = stage.girl(stage.names[0]); if (g) g.say(Lines.greeting(stage.user, new Date().getHours()), 6000) } }
+    function someoneSaysLine(cat, arg) { const g = anyone(); if (g) g.say(Lines.line(g.name, cat, arg)) }
+    Timer { interval: 6500; running: true; onTriggered: { const g = stage.girl(stage.names[0]); if (g) g.say(Lines.greeting(g.name, stage.user, new Date().getHours()), 6000) } }
     Timer {
         interval: 300000; running: true; repeat: true
         onTriggered: {
             interval = 300000 + Math.random() * 300000
             const g = stage.anyone(); if (!g || g.bubbleText !== "" || chat.open || stage.bedtime) return
-            const own = Lines.person(g.name).extra
-            g.say(Math.random() < 0.5 && own.length ? Lines.pick(own) : Lines.pick(Lines.random))
+            g.say(Lines.line(g.name, "idle"))
         }
     }
     property double lastNightNag: 0
@@ -239,8 +239,8 @@ PanelWindow {
         onTriggered: {
             sessionMin += 10
             if (stage.night && !stage.bedtime && Date.now() - stage.lastNightNag > 45 * 60000) {
-                stage.lastNightNag = Date.now(); stage.someoneSays(Lines.lateNight(Qt.formatTime(new Date(), "h:mm AP")))
-            } else if (sessionMin % 120 === 0) stage.someoneSays(Lines.pick(Lines.stretch))
+                stage.lastNightNag = Date.now(); stage.someoneSaysLine("lateNight", Qt.formatTime(new Date(), "h:mm AP"))
+            } else if (sessionMin % 120 === 0) stage.someoneSaysLine("stretch")
         }
     }
     property string batState: ""
@@ -252,8 +252,8 @@ PanelWindow {
             onStreamFinished: {
                 const f = text.trim().split(/\s+/); if (f.length < 2) return
                 const p = Number(f[0]), st = f[1]
-                if (stage.batState !== "" && st === "Charging" && stage.batState !== "Charging") stage.someoneSays(Lines.pick(Lines.charging))
-                if (st !== "Charging" && p <= 20 && !stage.warnedLow) { stage.warnedLow = true; stage.someoneSays(Lines.batteryLow(p)) }
+                if (stage.batState !== "" && st === "Charging" && stage.batState !== "Charging") stage.someoneSaysLine("charging")
+                if (st !== "Charging" && p <= 20 && !stage.warnedLow) { stage.warnedLow = true; stage.someoneSaysLine("battery", p) }
                 if (p > 25 || st === "Charging") stage.warnedLow = false
                 stage.batState = st
             }
@@ -265,7 +265,7 @@ PanelWindow {
     readonly property var playing: Mpris.players.values.find(p => p.isPlaying) ?? null
     readonly property string track: playing ? (playing.trackTitle || "") : ""
     onTrackChanged: {
-        if (track && track !== lastTrack && Date.now() - lastMusicTalk > 120000) { lastMusicTalk = Date.now(); someoneSays(Lines.music(track)) }
+        if (track && track !== lastTrack && Date.now() - lastMusicTalk > 120000) { lastMusicTalk = Date.now(); someoneSaysLine("music", track) }
         if (track) lastTrack = track
     }
 
@@ -281,7 +281,7 @@ PanelWindow {
         function scale(s: real): void { stage.spriteScale = Math.max(0.5, Math.min(2.5, s)); stage.saveState() }
         function bedtime(on: bool): void { stage.forceBedtime = on }
         function drop(name: string, x: real, y: real): void { const g = stage.girl(name); if (g) { g.px = x; g.py = y; g.startFall(0) } }
-        function pet(name: string): void { const g = stage.girl(name); if (g) { g.happy = true; g.say(Lines.pick(Lines.petted), 2500); for (let i = 0; i < 4; i++) g.heart(); unpet.who = g; unpet.restart() } }
+        function pet(name: string): void { const g = stage.girl(name); if (g) { g.happy = true; g.say(Lines.line(g.name, "petted"), 2500); for (let i = 0; i < 4; i++) g.heart(); unpet.who = g; unpet.restart() } }
         function status(): string {
             return JSON.stringify({ bedtime: stage.bedtime, night: stage.night, idle: idle.isIdle, platforms: stage.platforms.length,
                 girls: stage.girls.map(g => ({ name: g.name, mode: g.mode, behaviour: g.behaviour, x: Math.round(g.px), y: Math.round(g.py), onWindow: g.onPlat !== "" })) })
