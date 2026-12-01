@@ -1,9 +1,9 @@
-// Desktop mascot: a chibi Shimeji-style character that walks along the bottom of the screen,
-// sits, naps, climbs the screen edges, can be picked up and thrown, and talks (speech bubbles;
-// double-click to chat, answered by the local Ollama model). Super+Shift+P shows/hides her.
+// Desktop mascots: chibi Shimeji-style characters (Miku, Cirno, Marisa) that walk
+// along the bottom of the screen and on top of windows, parachute down, can be petted, dragged and
+// thrown, meet and chat with each other, cuddle up to sleep late at night, and talk in speech
+// bubbles (double-click one to chat, answered by the local Ollama model). Super+Shift+P toggles.
 // Characters (standard Shimeji image sets, shime1..46.png) live in ~/.local/share/mascot/sets/.
 import Quickshell
-
 ShellRoot {
-    Mascot {}
+    Stage {}
 }
