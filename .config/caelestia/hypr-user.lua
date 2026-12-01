@@ -78,3 +78,6 @@ hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("qs -c mascot ipc call mascot toggl
 hl.on("hyprland.start", function()
     hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/easyeffects-start")
 end)
+
+-- Bar: Super+Shift+B pins it (always visible) or lets it auto-hide
+hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/caelestia-bar-pin toggle"))

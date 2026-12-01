@@ -132,45 +132,45 @@ def apply_blackframe():
     print("caelestia-blackframe: frame, bar and panels are now black")
 
 
-# Mascot toggle pill in the bar (next to the night light): show/hide the desktop mascots.
-MASCOT_ANCHOR = '''            DelegateChoice {
+# Bar pin pill (next to the night light): pin the bar or let it auto-hide.
+BARPIN_ANCHOR = '''            DelegateChoice {
                 roleValue: "clock"'''
-MASCOT_ENTRY = '''            DelegateChoice { // caelestia-mascot
-                roleValue: "mascot"
+BARPIN_ENTRY = '''            DelegateChoice { // caelestia-barpin
+                roleValue: "barPin"
                 delegate: EntryWrapper {
-                    MascotToggle {}
+                    BarPin {}
                 }
             }
             DelegateChoice {
                 roleValue: "clock"'''
 
 
-def apply_mascot():
+def apply_barpin():
     comp_dir = os.path.join(SHELL, "modules", "bar", "components")
     if not os.path.isfile(BAR) or not os.path.isdir(comp_dir):
-        warn("bar files not found, skipping mascot toggle")
+        warn("bar files not found, skipping bar pin")
         return
-    shutil.copyfile(os.path.join(SHARE, "MascotToggle.qml"), os.path.join(comp_dir, "MascotToggle.qml"))
+    shutil.copyfile(os.path.join(SHARE, "BarPin.qml"), os.path.join(comp_dir, "BarPin.qml"))
     src = open(BAR).read()
-    if "caelestia-mascot" in src:
-        print("caelestia-mascot: already applied (component refreshed)")
+    if "caelestia-barpin" in src:
+        print("caelestia-barpin: already applied (component refreshed)")
         return
-    if src.count(MASCOT_ANCHOR) != 1:
-        warn("Bar.qml layout changed upstream; mascot toggle NOT added. Update apply.py.")
+    if src.count(BARPIN_ANCHOR) != 1:
+        warn("Bar.qml layout changed upstream; bar pin NOT added. Update apply.py.")
         return
-    tmp = BAR + ".mt-tmp"
+    tmp = BAR + ".bp-tmp"
     with open(tmp, "w") as f:
-        f.write(src.replace(MASCOT_ANCHOR, MASCOT_ENTRY))
+        f.write(src.replace(BARPIN_ANCHOR, BARPIN_ENTRY))
     shutil.copymode(BAR, tmp)
     os.replace(tmp, BAR)
-    print("caelestia-mascot: mascot toggle pill added")
+    print("caelestia-barpin: bar pin pill added")
 
 
 def main():
     apply_nightlight()
     apply_wallfx()
     apply_blackframe()
-    apply_mascot()
+    apply_barpin()
     if not os.path.isfile(CONTENT):
         warn(f"{CONTENT} not found, skipping")
         return

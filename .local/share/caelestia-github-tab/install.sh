@@ -11,7 +11,7 @@ HOOK=/etc/pacman.d/hooks/caelestia-github-tab.hook
 
 install -Dm644 "$SRC/GitHubTab.qml" "$DEST/GitHubTab.qml"
 install -Dm644 "$SRC/NightLight.qml" "$DEST/NightLight.qml"
-install -Dm644 "$SRC/MascotToggle.qml" "$DEST/MascotToggle.qml"
+install -Dm644 "$SRC/BarPin.qml" "$DEST/BarPin.qml"
 install -Dm755 "$SRC/apply.py" "$DEST/apply.py"
 
 install -Dm644 /dev/stdin "$HOOK" <<EOF
@@ -22,7 +22,7 @@ Type = Package
 Target = caelestia-shell
 
 [Action]
-Description = Re-adding local Caelestia additions (GitHub tab, night light, wallfx, black frame, mascot toggle)...
+Description = Re-adding local Caelestia additions (GitHub tab, night light, wallfx, black frame, bar pin)...
 When = PostTransaction
 Exec = /usr/bin/python3 -I $DEST/apply.py
 EOF

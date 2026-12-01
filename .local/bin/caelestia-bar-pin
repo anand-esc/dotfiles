@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""caelestia-bar-pin [toggle|on|off|status] - pin Caelestia's bar (always visible, reserves its
+space) or let it auto-hide (slides out when the mouse touches the left edge).
+Flips bar.persistent in ~/.config/caelestia/shell.json; Caelestia applies it live."""
+import json, os, sys, tempfile
+
+p = os.path.realpath(os.path.expanduser("~/.config/caelestia/shell.json"))
+d = json.load(open(p))
+bar = d.setdefault("bar", {})
+pinned = bar.get("persistent", True)          # Caelestia's default is pinned
+cmd = sys.argv[1] if len(sys.argv) > 1 else "toggle"
+if cmd == "status":
+    print("pinned" if pinned else "auto-hide")
+    sys.exit(0)
+new = {"toggle": not pinned, "on": True, "off": False}.get(cmd)
+if new is None:
+    sys.exit("usage: caelestia-bar-pin [toggle|on|off|status]")
+bar["persistent"] = new
+bar["showOnHover"] = True
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(p))
+with os.fdopen(fd, "w") as f:
+    json.dump(d, f, indent=4)
+    f.write("\n")
+os.chmod(tmp, os.stat(p).st_mode & 0o777)
+os.replace(tmp, p)
+print("pinned" if new else "auto-hide")
