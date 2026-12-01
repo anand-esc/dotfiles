@@ -109,17 +109,65 @@ PanelWindow {
         onTriggered: win.tick()
     }
 
+    // ---- platforms: the top edges of windows on the current workspace ----
+    property var platforms: []          // [{ id, x1, x2, y }]
+    property string onPlat: ""          // window she's standing on ("" = bottom of the screen)
+    function platformById(id) { for (const p of platforms) if (p.id === id) return p; return null }
+    Process {
+        id: clientsProc
+        command: ["sh", "-c", "hyprctl activeworkspace -j; echo '@@@'; hyprctl clients -j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const parts = text.split("@@@")
+                    const ws = JSON.parse(parts[0]).id
+                    const list = []
+                    for (const c of JSON.parse(parts[1])) {
+                        if (!c.mapped || c.hidden || c.workspace.id !== ws || c.fullscreen) continue
+                        const y = c.at[1]
+                        if (y < win.size * 0.8 || y > win.ground - 20) continue    // no room above it
+                        list.push({ id: c.address, x1: c.at[0], x2: c.at[0] + c.size[0], y: y })
+                    }
+                    win.platforms = list
+                } catch (e) {}
+            }
+        }
+    }
+    Timer { interval: 500; running: win.visible; repeat: true; triggeredOnStart: true; onTriggered: if (!clientsProc.running) clientsProc.running = true }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (["openwindow", "closewindow", "movewindow", "movewindowv2", "changefloatingmode", "workspace",
+                 "activewindow", "fullscreen", "resizewindow"].indexOf(event.name) >= 0 && !clientsProc.running)
+                clientsProc.running = true
+        }
+    }
+    // where a fall from y0 to y1 at x lands: the highest window top crossed, else the screen bottom
+    function landing(x, y0, y1) {
+        let best = null
+        for (const p of platforms)
+            if (x >= p.x1 && x <= p.x2 && p.y >= y0 - 1 && p.y <= y1 && (!best || p.y < best.y)) best = p
+        return best
+    }
+    function startFall(push) {
+        mode = "fall"; play("falling"); onPlat = ""
+        vx = push * spriteScale; vy = 0
+    }
+
     function tick() {
         const half = size / 2
         if (mode === "drag") { return }
         if (mode === "fall") {
             vy += 0.9 * spriteScale; vx *= 0.98
+            const y0 = py
             px += vx; py += vy
             if (px < half) { px = half; vx = -vx * 0.4 }
             if (px > width - half) { px = width - half; vx = -vx * 0.4 }
-            if (py >= ground) {
+            const plat = vy > 0 ? landing(px, y0, py) : null
+            if (plat || py >= ground) {
                 const hard = vy > 18
-                py = ground; vx = 0; vy = 0; mode = "ground"
+                if (plat) { py = plat.y; onPlat = plat.id } else { py = ground; onPlat = "" }
+                vx = 0; vy = 0; mode = "ground"
                 if (hard) { behaviour = "bounce"; remaining = 8; play("bounce"); if (Math.random() < 0.6) say(Lines.pick(Lines.landed), 2500) }
                 else chooseBehaviour()
             }
@@ -130,19 +178,31 @@ PanelWindow {
             py += d[1]
             remaining -= Math.abs(d[1])
             if (remaining <= 0 || py < size + 40) {          // let go
-                mode = "fall"; play("falling"); vx = (px < width / 2 ? 4 : -4) * spriteScale; vy = 0
                 facingRight = px < width / 2
+                startFall(px < width / 2 ? 4 : -4)
             }
             return
         }
-        // ground
+        // standing on a window: follow it, fall if it's gone
+        let plat = null
+        if (onPlat !== "") {
+            plat = platformById(onPlat)
+            if (!plat) { startFall(0); return }
+            py = plat.y
+        }
         const d = stepFrame()
         if (d[0] !== 0) {
             px += d[0]
-            if (behaviour === "walk" || behaviour === "run" || behaviour === "creep") remaining -= Math.abs(d[0])
+            const moving = behaviour === "walk" || behaviour === "run" || behaviour === "creep"
+            if (moving) remaining -= Math.abs(d[0])
+            // walked off the window's edge: usually drop, sometimes turn back
+            if (plat && (px < plat.x1 || px > plat.x2)) {
+                if (Math.random() < 0.7) { startFall(d[0] > 0 ? 2 : -2); return }
+                px = Math.max(plat.x1, Math.min(plat.x2, px)); facingRight = !facingRight
+            }
             if (px <= half || px >= width - half) {
                 px = Math.max(half, Math.min(width - half, px))
-                if ((behaviour === "walk" || behaviour === "run") && Math.random() < 0.35) {
+                if (!plat && (behaviour === "walk" || behaviour === "run") && Math.random() < 0.35) {
                     // climb the screen edge
                     mode = "wall"; behaviour = "climb"; play("climbWall")
                     facingRight = px > width / 2
@@ -186,7 +246,7 @@ PanelWindow {
                 const g = mapToItem(win.contentItem, m.x, m.y)
                 moved += Math.abs(g.x - lastX)
                 if (win.mode !== "drag" && moved < 6) return
-                if (win.mode !== "drag") { win.mode = "drag"; if (Math.random() < 0.5) win.say(Lines.pick(Lines.picked), 2000) }
+                if (win.mode !== "drag") { win.mode = "drag"; win.onPlat = ""; if (Math.random() < 0.5) win.say(Lines.pick(Lines.picked), 2000) }
                 const nx = g.x - grabDX, ny = g.y - grabDY
                 const now = Date.now(), dt = Math.max(1, now - lastT) / 40
                 velX = 0.6 * velX + 0.4 * (nx - win.px) / dt
@@ -365,11 +425,12 @@ PanelWindow {
         function toggle(): void { win.shown = !win.shown; win.saveState() }
         function say(text: string): void { win.say(text, 0) }
         function ask(question: string): void { win.shown = true; win.ask(question) }
+        function drop(x: real, y: real): void { win.px = x; win.py = y; win.startFall(0) }
         function openChat(): void { win.shown = true; chat.open = true; chatField.forceActiveFocus() }
         function character(name: string): string {
             win.character = name; win.saveState(); return name
         }
         function scale(s: real): void { win.spriteScale = Math.max(0.5, Math.min(2.5, s)); win.saveState() }
-        function status(): string { return JSON.stringify({ character: win.character, mode: win.mode, behaviour: win.behaviour, x: Math.round(win.px), shown: win.shown }) }
+        function status(): string { return JSON.stringify({ character: win.character, mode: win.mode, behaviour: win.behaviour, x: Math.round(win.px), y: Math.round(win.py), onWindow: win.onPlat, platforms: win.platforms.length, shown: win.shown }) }
     }
 }
