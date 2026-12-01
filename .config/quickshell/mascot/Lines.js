@@ -168,3 +168,13 @@ function meeting(a, b) {
     if (meet[k2]) return { first: b, lines: pick(meet[k2]) }
     return { first: a, lines: ["Oh, hi " + b + "!", "Hi " + a + "~"] }
 }
+
+// ---- battery reminders (20% "battery", 10% "batteryVeryLow", 5% "batteryCritical") ----
+shared.batteryVeryLow = function(p) { return "Battery's at " + p + "%! Please plug in soon! 🔌" }
+shared.batteryCritical = function(p) { return "⚠️ " + p + "% battery! Plug in NOW or the laptop will shut down!" }
+people.Miku.batteryVeryLow = function(p) { return pick(["Waaah, " + p + "% battery! Charger, please! 🔌", "Only " + p + "% left... my voice is fading~ plug in!", p + "%!! Even idols can't sing on an empty battery!"]) }
+people.Miku.batteryCritical = function(p) { return pick(["⚠️ " + p + "%!!! PLUG IN NOW or I'll disappear! 😭🔌", "⚠️ " + p + "% battery!!! Charger! Charger! CHARGER!", "⚠️ We're at " + p + "%! Save your work and plug in, please!!"]) }
+people.Cirno.batteryVeryLow = function(p) { return "Only " + p + "%! Even the strongest needs power! Plug it in!" }
+people.Cirno.batteryCritical = function(p) { return "⚠️ " + p + "%!!! PLUG IT IN! That's an order from the strongest!" }
+people.Marisa.batteryVeryLow = function(p) { return "Mana's at " + p + "%, ze! Find a charger!" }
+people.Marisa.batteryCritical = function(p) { return "⚠️ " + p + "%, da ze! Plug in before it all goes dark!" }

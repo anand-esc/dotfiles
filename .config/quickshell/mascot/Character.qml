@@ -74,6 +74,18 @@ Item {
         play(n)
     }
     function pause(ticks) { behaviour = "stand"; remaining = ticks; play("stand") }
+    // run to the middle of the screen (to get your attention)
+    function comeToCentre() {
+        if (mode === "sleep") wake()
+        if (mode !== "ground") return
+        targetX = -1
+        if (onPlat !== "") { startFall(px < stage.width / 2 ? 3 : -3); return }
+        const goal = stage.width / 2
+        if (Math.abs(goal - px) < 40) { pause(250); return }      // already here: stand up, alert
+        facingRight = goal > px
+        behaviour = "run"; play("run")
+        remaining = Math.abs(goal - px)
+    }
 
     // ---- night: walk to the bed spot and sleep ----
     function goToBed() {
@@ -232,7 +244,7 @@ Item {
                     me.startFall(0)
                     me.vx = Math.max(-40, Math.min(40, velX)); me.vy = Math.max(-30, Math.min(20, velY))
                 } else if (me.mode === "sleep") me.say("Zzz... mm?", 1800)
-                else me.say(Lines.line(me.name, "clicked"), 2500)
+                else if (!me.important) me.say(Lines.line(me.name, "clicked"), 2500)
             }
             onDoubleClicked: me.stage.openChat(me)
         }
@@ -246,7 +258,7 @@ Item {
         onTriggered: {
             if (me.mode === "drag" || me.mode === "fall") return
             if (me.mode === "sleep") { me.heart(); return }       // purrs in her sleep
-            if (!me.happy) { me.happy = true; me.say(Lines.line(me.name, "petted"), 2500) }
+            if (!me.happy) { me.happy = true; if (!me.important) me.say(Lines.line(me.name, "petted"), 2500) }
             me.heart(); me.heart()
         }
     }
@@ -345,8 +357,12 @@ Item {
 
     // ---- speech bubble ----
     property string bubbleText: ""
-    Timer { id: bubbleTimer; onTriggered: me.bubbleText = "" }
+    Timer { id: bubbleTimer; onTriggered: { me.bubbleText = ""; me.important = false; me.urgent = false } }
+    property bool urgent: false                // a battery warning that stays until you plug in
+    property bool important: false             // a warning that petting/clicks mustn't replace
     function say(text, ms) {
+        urgent = (ms || 0) > 60000
+        important = (ms || 0) >= 15000
         bubbleText = text
         bubbleTimer.interval = ms || Math.max(3500, Math.min(12000, text.length * 90))
         bubbleTimer.restart()

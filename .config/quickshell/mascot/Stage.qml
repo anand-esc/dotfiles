@@ -243,23 +243,52 @@ PanelWindow {
             } else if (sessionMin % 120 === 0) stage.someoneSaysLine("stretch")
         }
     }
+    // ---- battery reminders: 20% gentle, 10% worried (she runs to the middle), 5% urgent every 2 min ----
     property string batState: ""
-    property bool warnedLow: false
+    property int batLevel: 100
+    property int warnedAt: 101            // lowest threshold already warned about since last charge
+    property double lastCritical: 0
+    readonly property bool batCharging: batState === "Charging" || batState === "Full" || batState === "Not charging"
     Process {
         id: batProc
         command: ["sh", "-c", "for b in /sys/class/power_supply/BAT*; do [ -e $b/capacity ] && echo $(cat $b/capacity) $(cat $b/status) && break; done"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const f = text.trim().split(/\s+/); if (f.length < 2) return
-                const p = Number(f[0]), st = f[1]
-                if (stage.batState !== "" && st === "Charging" && stage.batState !== "Charging") stage.someoneSaysLine("charging")
-                if (st !== "Charging" && p <= 20 && !stage.warnedLow) { stage.warnedLow = true; stage.someoneSaysLine("battery", p) }
-                if (p > 25 || st === "Charging") stage.warnedLow = false
-                stage.batState = st
+                const p = Number(f[0]), st = f.slice(1).join(" ")
+                const wasCharging = stage.batCharging
+                stage.batLevel = p; stage.batState = st
+                if (stage.batState !== "" && stage.batCharging && !wasCharging) {
+                    stage.warnedAt = 101
+                    stage.batteryAlert("charging", p)
+                    return
+                }
+                if (stage.batCharging) return
+                if (p <= 5 && (stage.warnedAt > 5 || Date.now() - stage.lastCritical > 120000)) {
+                    stage.warnedAt = 5; stage.lastCritical = Date.now(); stage.batteryAlert("batteryCritical", p)
+                } else if (p <= 10 && stage.warnedAt > 10) {
+                    stage.warnedAt = 10; stage.batteryAlert("batteryVeryLow", p)
+                } else if (p <= 20 && stage.warnedAt > 20) {
+                    stage.warnedAt = 20; stage.batteryAlert("battery", p)
+                }
             }
         }
     }
-    Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: batProc.running = true }
+    function batteryAlert(kind, p) {
+        const g = girl(names[0]) || anyone()
+        const text = g ? Lines.line(g.name, kind, p) : ""
+        if (g && stage.visible) {
+            // urgent ones stay up until you plug in (or the next check replaces them)
+            g.say(text, kind === "batteryCritical" ? 125000 : kind === "batteryVeryLow" ? 15000 : 0)
+            if (kind === "batteryVeryLow" || kind === "batteryCritical") g.comeToCentre()
+        }
+        // hidden (Super+Shift+P or a fullscreen video)? 10% and 5% also as a normal notification
+        if (!stage.visible && (kind === "batteryVeryLow" || kind === "batteryCritical"))
+            Quickshell.execDetached(["notify-send", "-a", "Miku", "-u", kind === "batteryCritical" ? "critical" : "normal",
+                                     "-i", "battery-caution", "Battery " + p + "%", text || "Plug in your charger!"])
+    }
+    onBatChargingChanged: if (batCharging) for (const g of girls) if (g.urgent) { g.urgent = false; g.bubbleText = "" }
+    Timer { interval: 30000; running: true; repeat: true; triggeredOnStart: true; onTriggered: batProc.running = true }
     property string lastTrack: ""
     property double lastMusicTalk: 0
     readonly property var playing: Mpris.players.values.find(p => p.isPlaying) ?? null
@@ -280,6 +309,7 @@ PanelWindow {
         }
         function scale(s: real): void { stage.spriteScale = Math.max(0.5, Math.min(2.5, s)); stage.saveState() }
         function bedtime(on: bool): void { stage.forceBedtime = on }
+        function battery(kind: string, level: int): void { stage.batteryAlert(kind, level) }
         function drop(name: string, x: real, y: real): void { const g = stage.girl(name); if (g) { g.px = x; g.py = y; g.startFall(0) } }
         function pet(name: string): void { const g = stage.girl(name); if (g) { g.happy = true; g.say(Lines.line(g.name, "petted"), 2500); for (let i = 0; i < 4; i++) g.heart(); unpet.who = g; unpet.restart() } }
         function status(): string {
