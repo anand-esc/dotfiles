@@ -59,6 +59,10 @@
                 "enabled": true
             },
             {
+                "id": "mascot",
+                "enabled": true
+            },
+            {
                 "id": "statusIcons",
                 "enabled": true
             },

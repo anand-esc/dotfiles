@@ -132,10 +132,45 @@ def apply_blackframe():
     print("caelestia-blackframe: frame, bar and panels are now black")
 
 
+# Mascot toggle pill in the bar (next to the night light): show/hide the desktop mascots.
+MASCOT_ANCHOR = '''            DelegateChoice {
+                roleValue: "clock"'''
+MASCOT_ENTRY = '''            DelegateChoice { // caelestia-mascot
+                roleValue: "mascot"
+                delegate: EntryWrapper {
+                    MascotToggle {}
+                }
+            }
+            DelegateChoice {
+                roleValue: "clock"'''
+
+
+def apply_mascot():
+    comp_dir = os.path.join(SHELL, "modules", "bar", "components")
+    if not os.path.isfile(BAR) or not os.path.isdir(comp_dir):
+        warn("bar files not found, skipping mascot toggle")
+        return
+    shutil.copyfile(os.path.join(SHARE, "MascotToggle.qml"), os.path.join(comp_dir, "MascotToggle.qml"))
+    src = open(BAR).read()
+    if "caelestia-mascot" in src:
+        print("caelestia-mascot: already applied (component refreshed)")
+        return
+    if src.count(MASCOT_ANCHOR) != 1:
+        warn("Bar.qml layout changed upstream; mascot toggle NOT added. Update apply.py.")
+        return
+    tmp = BAR + ".mt-tmp"
+    with open(tmp, "w") as f:
+        f.write(src.replace(MASCOT_ANCHOR, MASCOT_ENTRY))
+    shutil.copymode(BAR, tmp)
+    os.replace(tmp, BAR)
+    print("caelestia-mascot: mascot toggle pill added")
+
+
 def main():
     apply_nightlight()
     apply_wallfx()
     apply_blackframe()
+    apply_mascot()
     if not os.path.isfile(CONTENT):
         warn(f"{CONTENT} not found, skipping")
         return
