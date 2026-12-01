@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Start EasyEffects in the background and load the speaker profile.
+# (EasyEffects 8 doesn't reload the last profile by itself after a restart.)
+# Used at login from hypr-user.lua.  Usage: easyeffects-start [PROFILE]
+PROFILE="${1:-Laptop Speakers}"
+pgrep -x easyeffects >/dev/null || setsid -f easyeffects --service-mode --hide-window >/dev/null 2>&1 < /dev/null
+for _ in $(seq 1 30); do                       # wait until it answers (up to ~15 s at login)
+    timeout 3 easyeffects -b 3 >/dev/null 2>&1 && break
+    sleep 0.5
+done
+timeout 10 easyeffects -l "$PROFILE" >/dev/null 2>&1
