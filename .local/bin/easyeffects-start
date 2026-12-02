@@ -1,11 +1,26 @@
 #!/usr/bin/env bash
-# Start EasyEffects in the background and load the speaker profile.
-# (EasyEffects 8 doesn't reload the last profile by itself after a restart.)
-# Used at login from hypr-user.lua.  Usage: easyeffects-start [PROFILE]
+# Start EasyEffects (background service) and load the speaker profile. Run at login from
+# hypr-user.lua.  Usage: easyeffects-start [PROFILE]
+#
+# - waits for PipeWire first (at login EasyEffects starting before PipeWire just quits)
+# - checks readiness by its virtual sink appearing, never with `easyeffects -b/-l` while the
+#   service is down: those start a whole new instance (the tray icon flickering on and off)
+# - EasyEffects 8 doesn't reload the last profile itself, so load it once it's up
 PROFILE="${1:-Laptop Speakers}"
-pgrep -x easyeffects >/dev/null || setsid -f easyeffects --service-mode --hide-window >/dev/null 2>&1 < /dev/null
-for _ in $(seq 1 30); do                       # wait until it answers (up to ~15 s at login)
-    timeout 3 easyeffects -b 3 >/dev/null 2>&1 && break
-    sleep 0.5
+sink_up() { pactl list short sinks 2>/dev/null | grep -q easyeffects_sink; }
+service_up() { pgrep -f -- '^easyeffects --service-mode' >/dev/null; }
+
+for _ in $(seq 1 60); do pactl info >/dev/null 2>&1 && break; sleep 0.5; done   # PipeWire, up to 30 s
+
+for attempt in 1 2 3; do
+    service_up || setsid -f easyeffects --service-mode --hide-window >/dev/null 2>&1 < /dev/null
+    for _ in $(seq 1 40); do sink_up && break; sleep 0.5; done                  # up to 20 s
+    if sink_up && service_up; then
+        sleep 1
+        timeout 20 easyeffects -l "$PROFILE" >/dev/null 2>&1                   # talks to the running service
+        exit 0
+    fi
+    sleep 2
 done
-timeout 10 easyeffects -l "$PROFILE" >/dev/null 2>&1
+echo "easyeffects-start: EasyEffects didn't come up" >&2
+exit 1
